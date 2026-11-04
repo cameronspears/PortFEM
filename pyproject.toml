@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portfem"
+version = "0.1.0"
+description = "Finite-element tuning of loudspeaker ports: flares and end corrections from geometry, not rules of thumb"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Cameron Spears" }]
+dependencies = [
+  "numpy>=1.22",
+  "scipy>=1.9",
+  "shapely>=2.0",
+  "gmsh>=4.11",
+  "scikit-fem>=9",
+  "threadpoolctl>=3",
+]
+keywords = ["loudspeaker", "bass reflex", "port", "acoustics", "finite element", "end correction"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+portfem = "portfem.__main__:main"
+
+[tool.setuptools]
+packages = ["portfem"]
