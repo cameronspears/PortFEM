@@ -6,13 +6,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        python: ["3.9", "3.12"]
-        # setup-python provides Python 3.9 for Ubuntu 24.04 but not 26.04.
-        exclude:
-          - {os: ubuntu-latest, python: "3.9"}
         include:
+          # Ubuntu 24.04 still has a Python 3.9 build. Cover both Mac architectures.
           - {os: ubuntu-24.04, python: "3.9"}
+          - {os: ubuntu-latest, python: "3.12"}
+          - {os: macos-26-intel, python: "3.9"}
+          - {os: macos-latest, python: "3.12"}
+          - {os: windows-latest, python: "3.9"}
+          - {os: windows-latest, python: "3.12"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
