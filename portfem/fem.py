@@ -112,7 +112,7 @@ def sphere_facets(mesh, c, R):
 
 class Model:
     """p'' + k^2 p = 0 in the air; a piston (unit normal velocity) on the boundary facets where
-    piston(x) is true; outgoing waves on a sphere centred on the axis at x = sphere_c, or on a
+    piston(x) is true; outgoing waves on a sphere centered on the axis at x = sphere_c, or on a
     hemisphere x >= sphere_c when the air ends on a rigid wall there (detected automatically)."""
     def __init__(self, mesh, piston, sphere_c, sphere_r, nmodes=40):
         self.basis = Basis(mesh, ElementTriP2())
@@ -174,6 +174,11 @@ class Model:
             return r, 0.5*(a+b)
         r, f1 = fit_peak()
         while len(fs) < max_solves:                      # converged: the fit predicted Z at its own peak
+            # Reuse a solved peak so aaa never divides by the distance between identical samples.
+            if f1 in fs:
+                if abs(r(f1)/zs[fs.index(f1)]-1) < 1e-6:
+                    return float(f1)
+                raise RuntimeError('peak fit disagrees with a previous solve')
             z1 = self.z(f1); ok = abs(r(f1)/z1-1) < 1e-6  # and one more sample there does not move it
             fs.append(f1); zs.append(z1); r, f2 = fit_peak()
             if ok and abs(f2-f1) < tol*f2: return float(f2)
