@@ -7,11 +7,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Ubuntu 24.04 still has a Python 3.9 build. Cover both Mac architectures.
+          # Ubuntu 24.04 still has a Python 3.9 build. Use the same Mac image for both versions.
           - {os: ubuntu-24.04, python: "3.9"}
           - {os: ubuntu-latest, python: "3.12"}
           - {os: macos-26-intel, python: "3.9"}
-          - {os: macos-latest, python: "3.12"}
+          - {os: macos-26-intel, python: "3.12"}
           - {os: windows-latest, python: "3.9"}
           - {os: windows-latest, python: "3.12"}
     steps:
