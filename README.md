@@ -1,4 +1,10 @@
-# PortFEM
+# PortFEM is retired
+
+I stopped maintaining PortFEM on December 28, 2026. If you already use it,
+you don’t need to change anything. [Version 0.2.0](https://github.com/cameronspears/PortFEM/releases/tag/v0.2.0)
+is the final release. The code, examples, and tests remain available.
+
+## What PortFEM does
 
 Find the length of a round speaker port for the box you have. Tell PortFEM your target frequency and how much space to leave behind the port. It accounts for the air and walls of the tube, including flared ends.
 
