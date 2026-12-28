@@ -3,7 +3,7 @@ import argparse, json, math, time, warnings
 from . import Port, Box, Cabinet, C, tune, length_for, validate
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog='portfem', description='Finite-element tuning of a round loudspeaker port (flares and end corrections included).')
+    ap = argparse.ArgumentParser(prog='portfem', description='PortFEM models the tuning of a round speaker port, including flares and end corrections.')
     sub = ap.add_subparsers(dest='cmd', required=True)
     def geo(p, fixed=False):
         p.add_argument('-d', '--diameter', type=float, required=True, help='bore diameter, mm')
