@@ -1,114 +1,87 @@
 # portfem
 
-Box calculators tune a bass-reflex port with a rule of thumb for the end correction: the extra length of
-air that moves with the port. That rule is roughly right for a plain tube. It is guesswork for a port with
-rounded (flared) ends, which most good ports have now.
-
-`portfem` simulates the air in the box, the port and the room with finite elements. The end correction
-comes out of the geometry. You get:
-
-- **fb** for a given port and box, in about 2 seconds;
-- the **port length** for a target fb;
-- the port's **equivalent length** and **end correction**, to put into any box calculator.
-
-It is checked against exact textbook results to better than 0.1 % (see [Accuracy](#accuracy)).
+Find the length of a round speaker port for the box you have. Tell portfem your target frequency and how much space to leave behind the port. It accounts for the air and walls of the tube, including flared ends.
 
 ## Install
 
-Needs Python 3.9 or newer.
+With Python 3.9 or newer and Git installed, run this command.
 
-```bash
-pip install git+https://github.com/cameronspears/portfem
+```sh
+python -m pip install git+https://github.com/cameronspears/portfem.git@v0.2.0
 ```
 
-## Use
+If you already have the source, run `python -m pip install .` from the project folder.
 
-From the command line (sizes in mm, volume in litres):
+## Fit a port in an existing box
 
-```bash
+Say the driver and braces leave 8 liters inside a box 250 mm deep. The front panel is 15 mm thick. You want a 40 mm bore tuned to 50 Hz, with at least 60 mm between the inner lip and the back wall.
+
+```sh
+portfem fit --before-port 8 --depth 250 --panel 15 --min-gap 60 -d 40 --fb 50
+```
+
+The model gives a **163.2 mm port** from lip to lip. It extends 148.2 mm into the box and leaves a 101.8 mm gap. The port takes up about 0.225 liters, leaving 7.775 liters.
+
+Try the same command with `--depth 204`. The longest port that leaves a 60 mm gap is 159 mm. That gives about 50.50 Hz. The command explains the limit and exits with code 2. It won't give you a length that violates your gap.
+
+Measure depth **inside** the box. Subtract the driver and braces from the volume you give `--before-port`. Don't subtract the port yourself. The [solver](portfem/ports.py) subtracts its displacement for each length it tries, following [JL Audio's volume calculation](https://support.garmin.com/en-US/?faq=EBgcdB7msJ5geOMHZH8yE6).
+
+Check the actual width, driver, and brace positions before cutting. The model checks depth and uses a cylinder of the same volume. It can't see obstructions in your box.
+
+## Work with a known net volume
+
+Use `-V` when you've already subtracted the driver, braces, **and port**. These commands hold that net volume constant. The first predicts the tuning frequency of a 354 mm port. The second finds a length for 52 Hz.
+
+```sh
 portfem tune -d 35 -L 354 --flare 15 -V 2.8
-```
-
-```
-fb 50.83 Hz   port 354.0 mm lip to lip
-equivalent length 396.3 mm: end correction 42.3 mm = 2.418 x radius
-```
-
-Find the length for a target tuning:
-
-```bash
 portfem length -d 35 --flare 15 -V 2.8 --fb 52
 ```
 
-Add `--check` to repeat the run on a finer mesh with a bigger room, and see how much the answer moves.
-Add `--json` for machine-readable output. `portfem -h` lists every option.
+Use millimeters for dimensions and liters for volumes. The outside lip sits flush with the front panel.
 
-From Python:
+| Option | What to measure |
+| --- | --- |
+| `-d` | Inside diameter of the straight part |
+| `-L` | Length including both flares. For a length search, this is a starting guess. |
+| `--wall` | Tube wall thickness, 2 mm by default |
+| `--flare` | Radius of the quarter circle at each lip. Use 0 for sharp edges. |
+| `--flare-out`, `--flare-in` | Individual radii if the ends differ |
+| `--panel` | Thickness of the panel the tube passes through, 3 mm by default |
+| `--baffle` | Diameter of the flat face around the outer lip |
+| `--clearance` | Gap behind the port for `tune` and `length`. Defaults to 60 mm or the bore diameter, whichever is greater. |
+
+Add `--json` for the full result or `--check` to repeat the final calculation with a finer mesh and a larger room.
+
+## Use from Python
 
 ```python
 import portfem as P
 
-port = P.Port(diameter_mm=50, length_mm=150, flare_mm=12)
-box = P.Box(volume_l=20, panel_mm=18)
-print(P.tune(port, box))                     # fb_hz, equivalent_length_mm, end_correction_mm, ...
-print(P.length_for(40.0, port, box))         # port length for fb = 40 Hz
+port = P.Port(diameter_mm=40, length_mm=150)
+cabinet = P.Cabinet(before_port_l=8, depth_mm=250, min_gap_mm=60, panel_mm=15)
+print(P.length_for(50, port, cabinet))
+print(P.tune(port, cabinet))  # Check the original 150 mm port in the same box.
 ```
 
-### What you describe
+## Check the results
 
-| | |
-|---|---|
-| `diameter` | bore diameter |
-| `length` | port length lip to lip, flares included |
-| `flare`, `flare-out`, `flare-in` | radius of the round-over at the ends (0 = sharp edge). A round-over is a quarter circle tangent to the bore, ending on a flat face. |
-| `volume` | **net** air volume: inside the box minus the port, bracing and driver |
-| `panel` | thickness of the panel the port exits through; the outer lip is flush with its face |
-| `baffle` | diameter of the flat face around the outer mouth (default: the box's own end) |
-| `clearance` | gap from the inner mouth to the wall opposite it (default 60 mm or the bore, if bigger) |
+Run `portfem validate` to compare the solver with two textbook tube resonances. To run the [tests](tests/test_portfem.py), run `python -m pip install ".[test]"` and run `python -m pytest -q`.
 
-### What fb means here
+| Check | Result |
+| --- | --- |
+| Flanged open end | +0.019% from the reference frequency |
+| Unflanged end with a 0.5 mm wall | −0.081%, or −0.003% extrapolated to zero thickness |
+| Halve the mesh size | Less than 0.004% change in either tube |
+| Change the room radius from 0.25 m to 0.2 or 0.4 m | At most 0.0004% change in either tube |
 
-fb is the frequency where the air load on the driver (box plus port) peaks. That is the driver's
-excursion minimum: the dip between the two impedance peaks you measure on a ported speaker. Measure that
-dip to compare.
-
-## Accuracy
-
-`portfem validate` runs these checks (about 10 s on an Apple M4):
-
-| check | result |
-|---|---|
-| closed tube, flanged open end, exact c / 4(L + 0.8216 a) | +0.019 % (the textbook's small-ka correction predicts +0.019 %) |
-| closed tube, unflanged open end, exact c / 4(L + 0.6133 a) | −0.081 % with a 0.5 mm wall; −0.003 % extrapolated to a zero-thickness wall, which is what the formula assumes |
-| mesh 2× finer | moves the answers by 0.004 % at most |
-| room sphere 0.20 / 0.25 / 0.40 m | moves the answers by 0.0004 % at most |
-| plain 50 mm port in a 20 L box | end correction 1.45 × radius; textbook (flanged + unflanged end) 1.43 × |
-
-Exact references: Levine & Schwinger (1948) for the unflanged end, and the flanged-piston limit
-(Norris & Sheng 1989).
-
-### What it leaves out
-
-- **Losses.** The model is lossless: no air friction in the port, no box leaks, no stuffing. Friction
-  barely moves fb. Leaks and stuffing lower the measured fb, often by 1 to 3 %.
-- **Box shape.** The box is a cylinder of your net volume, with the port on its axis. Below the box's
-  first internal mode, which is far above fb in any normal box, the shape barely matters. The port's
-  position in the box and its distance to nearby walls matter a little more. Set `clearance` to the real
-  gap in front of the inner mouth.
-- **Slot ports, several ports, or a port near a corner** are not rotationally symmetric, so they are
-  out of scope.
+These checks measure the simulation. A finished speaker can differ because of leaks, damping material, friction, and nearby surfaces. Compare the model's tuning frequency (`fb`) with the dip between the two peaks in a measured impedance curve.
 
 ## How it works
 
-- Axisymmetric Helmholtz equation, quadratic (P2) triangles: [scikit-fem](https://github.com/kinnala/scikit-fem)
-  for assembly, [gmsh](https://gmsh.info) for the mesh, SuperLU for the solve.
-- The room is closed by an exact Dirichlet-to-Neumann map on a sphere: outgoing spherical waves for
-  each Legendre mode. The sphere can sit close to the box, and it adds no false resonances.
-- The mesh is graded towards every sharp edge, where the sound field is singular.
-- fb is found from about 10 solves: a rational (AAA) fit of the impedance locates the peak, and solves
-  are added at the predicted peak until it stops moving.
-- `length_for` uses the fact that fb scales as 1 / sqrt(equivalent length), and converges in 2 to 4 runs.
+The [model](portfem/fem.py) simulates air in the box, tube, and surrounding space. It uses [Gmsh](https://gmsh.info) to make a finer mesh near sharp edges, [scikit-fem](https://github.com/kinnala/scikit-fem) to assemble the wave equation, and SuperLU to solve it. A spherical boundary lets waves radiate outward.
 
-## License
+The model finds the frequency where the air load on the driver peaks. It also returns the equivalent tube length for a basic box calculator. The difference between that and the physical length is the end correction.
 
-MIT. See [LICENSE](LICENSE).
+The tube references use the low-frequency corrections of Levine and Schwinger (1948) and Norris and Sheng (1989). The model assumes one straight, centered, round port. It doesn't cover slots, bends, or multiple ports.
+
+[MIT license](LICENSE)
