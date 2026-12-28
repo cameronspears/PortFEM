@@ -1,13 +1,13 @@
-# portfem
+# PortFEM
 
-Find the length of a round speaker port for the box you have. Tell portfem your target frequency and how much space to leave behind the port. It accounts for the air and walls of the tube, including flared ends.
+Find the length of a round speaker port for the box you have. Tell PortFEM your target frequency and how much space to leave behind the port. It accounts for the air and walls of the tube, including flared ends.
 
 ## Install
 
 With Python 3.9 or newer and Git installed, run this command.
 
 ```sh
-python -m pip install git+https://github.com/cameronspears/portfem.git@v0.2.0
+python -m pip install git+https://github.com/cameronspears/PortFEM.git@v0.2.0
 ```
 
 If you already have the source, run `python -m pip install .` from the project folder.
@@ -22,7 +22,7 @@ portfem fit --before-port 8 --depth 250 --panel 15 --min-gap 60 -d 40 --fb 50
 
 The model gives a **163.2 mm port** from lip to lip. It extends 148.2 mm into the box and leaves a 101.8 mm gap. The port takes up about 0.225 liters, leaving 7.775 liters.
 
-Try the same command with `--depth 204`. The longest port that leaves a 60 mm gap is 159 mm. That gives about 50.50 Hz. The command explains the limit and exits with code 2. It won't give you a length that violates your gap.
+Try the same command with `--depth 204`. The longest port that leaves a 60 mm gap is 159 mm, including 15 mm through the front panel. That gives about 50.50 Hz. The command explains the limit and exits with code 2. It won't give you a length that violates your gap.
 
 Measure depth **inside** the box. Subtract the driver and braces from the volume you give `--before-port`. Don't subtract the port yourself. The [solver](portfem/ports.py) subtracts its displacement for each length it tries, following [JL Audio's volume calculation](https://support.garmin.com/en-US/?faq=EBgcdB7msJ5geOMHZH8yE6).
 

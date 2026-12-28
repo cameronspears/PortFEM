@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "portfem"
+name = "PortFEM"
 version = "0.2.0"
 description = "Finite-element tuning of loudspeaker ports: flares and end corrections from geometry, not rules of thumb"
 readme = "README.md"
